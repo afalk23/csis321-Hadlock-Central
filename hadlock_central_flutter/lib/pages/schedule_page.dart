@@ -13,11 +13,13 @@ class SchedulePage extends StatefulWidget {
     required this.repository,
     required this.equipmentRepository,
     required this.account,
+    required this.staffPreview,
   });
 
   final CalendarRepository repository;
   final EquipmentRepository equipmentRepository;
   final StudentAccount account;
+  final bool staffPreview;
 
   @override
   State<SchedulePage> createState() => _SchedulePageState();
@@ -30,7 +32,6 @@ class _SchedulePageState extends State<SchedulePage> {
     DateTime.now().month,
     DateTime.now().day,
   );
-  bool _staffPreview = false;
   late Future<List<CalendarEntry>> _entriesFuture;
   List<EquipmentReservation> _personalReservations = [];
 
@@ -167,7 +168,7 @@ class _SchedulePageState extends State<SchedulePage> {
         ),
       );
       // If the deleted entry was the only one on the selected date, move the selection to the next day so the agenda is not empty.
-    } catch (_) {  
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -180,10 +181,10 @@ class _SchedulePageState extends State<SchedulePage> {
     }
   }
 
-  // Returns the list of calendar entries for the selected date.    
+  // Returns the list of calendar entries for the selected date.
   @override
   Widget build(BuildContext context) {
-    final staffPreview = widget.account.isEmployee && _staffPreview;
+    final staffPreview = widget.account.isEmployee && widget.staffPreview;
     final compact = MediaQuery.sizeOf(context).width < 680;
     return FutureBuilder<List<CalendarEntry>>(
       future: _entriesFuture,
@@ -221,10 +222,7 @@ class _SchedulePageState extends State<SchedulePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _ScheduleHeader(
-                        staffPreview: _staffPreview,
-                        isEmployee: widget.account.isEmployee,
-                        onStaffPreviewChanged: (value) =>
-                            setState(() => _staffPreview = value),
+                        staffPreview: staffPreview,
                         onCreateEvent: () =>
                             _createEntry(CalendarEntryType.event),
                         onCreateBooking: () =>
@@ -270,8 +268,10 @@ class _SchedulePageState extends State<SchedulePage> {
                         date: _selectedDate,
                         reservations: _personalReservations
                             .where(
-                              (entry) =>
-                                  _sameDay(entry.startsAt, _selectedDate), // Filter reservations for the selected date
+                              (entry) => _sameDay(
+                                entry.startsAt,
+                                _selectedDate,
+                              ), // Filter reservations for the selected date
                             )
                             .toList(), // Pass the filtered reservations to the agenda
                       ),
@@ -402,15 +402,11 @@ class _SchedulePageState extends State<SchedulePage> {
 class _ScheduleHeader extends StatelessWidget {
   const _ScheduleHeader({
     required this.staffPreview,
-    required this.isEmployee,
-    required this.onStaffPreviewChanged,
     required this.onCreateEvent,
     required this.onCreateBooking,
   });
 
   final bool staffPreview;
-  final bool isEmployee;
-  final ValueChanged<bool> onStaffPreviewChanged;
   final VoidCallback onCreateEvent;
   final VoidCallback onCreateBooking;
 
@@ -450,18 +446,6 @@ class _ScheduleHeader extends StatelessWidget {
             ],
           ],
         ),
-        if (isEmployee)
-          TextButton.icon(
-            onPressed: () => onStaffPreviewChanged(!staffPreview),
-            icon: Icon(
-              staffPreview
-                  ? Icons.admin_panel_settings
-                  : Icons.visibility_outlined,
-            ),
-            label: Text(
-              staffPreview ? 'Exit staff preview' : 'Staff preview',
-            ),
-          ),
       ],
     );
     return LayoutBuilder(

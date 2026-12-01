@@ -3,25 +3,32 @@ import 'package:flutter/material.dart';
 import '../data/announcement_repository.dart';
 import '../models/announcement.dart';
 
-/// AnnouncementsPage is a StatefulWidget that displays a list of announcements and allows users to filter, search, 
+/// AnnouncementsPage is a StatefulWidget that displays a list of announcements and allows users to filter, search,
 /// and compose new announcements.
 class AnnouncementsPage extends StatefulWidget {
-  const AnnouncementsPage({super.key, required this.repository});
+  const AnnouncementsPage({
+    super.key,
+    required this.repository,
+    this.isEmployee = false,
+    this.staffPreview = false,
+  });
 
   final AnnouncementRepository repository;
+  final bool isEmployee;
+  final bool staffPreview;
 
   @override
   State<AnnouncementsPage> createState() => _AnnouncementsPageState();
 }
 
-/// _AnnouncementsPageState manages the state of the AnnouncementsPage, including filtering, searching, and 
+/// _AnnouncementsPageState manages the state of the AnnouncementsPage, including filtering, searching, and
 /// composing announcements.
 class _AnnouncementsPageState extends State<AnnouncementsPage> {
   final _searchController = TextEditingController();
   AnnouncementCategory? _selectedCategory;
   late Future<List<Announcement>> _announcementsFuture;
 
-  /// The initState method initializes the state of the AnnouncementsPage, including loading announcements and 
+  /// The initState method initializes the state of the AnnouncementsPage, including loading announcements and
   /// setting up the search controller listener.
   @override
   void initState() {
@@ -30,7 +37,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     _searchController.addListener(_refresh);
   }
 
-  /// The didUpdateWidget method is called when the widget is updated, allowing the state to respond to changes 
+  /// The didUpdateWidget method is called when the widget is updated, allowing the state to respond to changes
   /// in the widget.
   @override
   void didUpdateWidget(covariant AnnouncementsPage oldWidget) {
@@ -64,6 +71,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
 
   /// The _composeAnnouncement method opens a dialog for composing a new announcement and handles the publishing.
   Future<void> _composeAnnouncement() async {
+    if (!widget.isEmployee || !widget.staffPreview) return;
     final published = await showDialog<bool>(
       context: context,
       builder: (context) =>
@@ -79,11 +87,12 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     );
   }
 
-  /// The build method constructs the UI for the AnnouncementsPage, including search, filtering, and displaying 
+  /// The build method constructs the UI for the AnnouncementsPage, including search, filtering, and displaying
   /// announcements.
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 680;
+    final canPublish = widget.isEmployee && widget.staffPreview;
     return LayoutBuilder(
       /// The LayoutBuilder widget allows the UI to adapt to different screen sizes, providing a responsive layout.
       builder: (context, constraints) => SingleChildScrollView(
@@ -97,8 +106,15 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _PageHeader(onCompose: _composeAnnouncement, compact: compact),
+                _PageHeader(
+                  onCompose: canPublish ? _composeAnnouncement : null,
+                  compact: compact,
+                ),
                 const SizedBox(height: 18),
+                if (widget.isEmployee && !widget.staffPreview) ...[
+                  const _StaffPreviewHint(),
+                  const SizedBox(height: 18),
+                ],
                 const _DemoNotice(),
                 const SizedBox(height: 24),
                 TextField(
@@ -215,12 +231,12 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   }
 }
 
-/// The _PageHeader widget displays the header section of the AnnouncementsPage, including the title, description, 
+/// The _PageHeader widget displays the header section of the AnnouncementsPage, including the title, description,
 /// and a button to create a new announcement.
 class _PageHeader extends StatelessWidget {
   const _PageHeader({required this.onCompose, required this.compact});
 
-  final VoidCallback onCompose;
+  final VoidCallback? onCompose;
   final bool compact;
 
   @override
@@ -245,6 +261,7 @@ class _PageHeader extends StatelessWidget {
       icon: const Icon(Icons.add),
       label: const Text('Create announcement'),
     );
+    if (onCompose == null) return title;
     return compact
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,7 +277,38 @@ class _PageHeader extends StatelessWidget {
   }
 }
 
-/// _DemoNotice is a widget that displays a notice indicating that the app is in demo mode, and 
+class _StaffPreviewHint extends StatelessWidget {
+  const _StaffPreviewHint();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        Icon(
+          Icons.admin_panel_settings_outlined,
+          color: Theme.of(context).colorScheme.onSecondaryContainer,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Turn on Staff preview in the top bar to create an announcement.',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSecondaryContainer,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// _DemoNotice is a widget that displays a notice indicating that the app is in demo mode, and
 /// announcements are sample content.
 class _DemoNotice extends StatelessWidget {
   const _DemoNotice();
@@ -348,7 +396,7 @@ class _FilterChip extends StatelessWidget {
   );
 }
 
-/// _AnnouncementCard is a widget that displays a card representing an announcement, including its title, body, 
+/// _AnnouncementCard is a widget that displays a card representing an announcement, including its title, body,
 /// and metadata.
 class _AnnouncementCard extends StatelessWidget {
   const _AnnouncementCard({required this.announcement, required this.onTap});
@@ -434,7 +482,7 @@ class _AnnouncementCard extends StatelessWidget {
   }
 }
 
-/// _Tag is a widget that displays a small tag with a label, optional color, and optional icon, used for 
+/// _Tag is a widget that displays a small tag with a label, optional color, and optional icon, used for
 /// categorizing announcements.
 class _Tag extends StatelessWidget {
   const _Tag({required this.label, this.color, this.icon});
@@ -771,7 +819,7 @@ class _LoadError extends StatelessWidget {
   );
 }
 
-/// _formatDate formats a DateTime object into a human-readable string, indicating whether the date is today, 
+/// _formatDate formats a DateTime object into a human-readable string, indicating whether the date is today,
 /// yesterday, or a specific date.
 String _formatDate(DateTime date) {
   final now = DateTime.now();
