@@ -73,6 +73,7 @@ class AppShell extends StatefulWidget {
 
 class AppShellState extends State<AppShell> {
   int _selectedIndex = 1;
+  bool _staffPreview = false;
   final AnnouncementRepository _announcementRepository =
       InMemoryAnnouncementRepository();
   final CalendarRepository _calendarRepository = InMemoryCalendarRepository();
@@ -93,6 +94,7 @@ class AppShellState extends State<AppShell> {
         repository: _calendarRepository,
         equipmentRepository: _equipmentRepository,
         account: widget.account,
+        staffPreview: _staffPreview,
       ),
       2 => EquipmentPage(
         repository: _equipmentRepository,
@@ -100,26 +102,43 @@ class AppShellState extends State<AppShell> {
         account: widget.account,
         onOpenSchedule: () => select(1),
       ),
-      3 => AnnouncementsPage(repository: _announcementRepository),
+      3 => AnnouncementsPage(
+        repository: _announcementRepository,
+        isEmployee: widget.account.isEmployee,
+        staffPreview: _staffPreview,
+      ),
       _ => PlaceholderPage(destination: _destinations[_selectedIndex]),
     };
 
     /// The Scaffold widget provides the basic visual structure for the AppShell, including navigation and
     /// content display.
     return Scaffold(
-      appBar: wide
-          ? null
-          : AppBar(
-              title: const Brand(),
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              actions: [
-                IconButton(
-                  tooltip: 'Sign out',
-                  onPressed: _signOut,
-                  icon: const Icon(Icons.logout),
-                ),
-              ],
+      appBar: AppBar(
+        title: const Brand(),
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        actions: [
+          if (widget.account.isEmployee)
+            IconButton(
+              tooltip: _staffPreview
+                  ? 'Exit staff preview'
+                  : 'Enter staff preview',
+              onPressed: () => setState(() => _staffPreview = !_staffPreview),
+              color: _staffPreview
+                  ? Theme.of(context).colorScheme.primary
+                  : null,
+              icon: Icon(
+                _staffPreview
+                    ? Icons.admin_panel_settings
+                    : Icons.visibility_outlined,
+              ),
             ),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: _signOut,
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
 
       /// The body of the Scaffold contains a Row that arranges the navigation rail and the main content
       /// area side by side.
@@ -154,7 +173,50 @@ class AppShellState extends State<AppShell> {
           /// The VerticalDivider widget provides a visual separation between the navigation rail and
           /// the main content area.
           if (wide) const VerticalDivider(width: 1),
-          Expanded(child: page),
+          Expanded(
+            child: Column(
+              children: [
+                if (_staffPreview && widget.account.isEmployee)
+                  Material(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.admin_panel_settings_outlined,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSecondaryContainer,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Staff preview is on',
+                              style: Theme.of(context).textTheme.labelLarge
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSecondaryContainer,
+                                  ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => _staffPreview = false),
+                            child: const Text('Turn off'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                Expanded(child: page),
+              ],
+            ),
+          ),
         ],
       ),
 
