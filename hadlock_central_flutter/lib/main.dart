@@ -31,8 +31,8 @@ class HadlockCentralApp extends StatelessWidget {
   Widget build(BuildContext context) {
     /// The build method constructs the UI for the HadlockCentralApp widget.
     final scheme = ColorScheme.fromSeed(
-      seedColor: const Color.fromARGB(255, 43, 53, 239),
-      surface: const Color.fromARGB(239, 252, 243, 229),
+      seedColor:const Color(0x1F2A42),
+      surface: const Color(0xFFF3F5F8)
     );
 
     /// The MaterialApp widget is the root of the application, setting up theme and home page.
@@ -41,6 +41,7 @@ class HadlockCentralApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
+        fontFamily: 'Manrope',
         colorScheme: scheme,
         scaffoldBackgroundColor: scheme.surface,
         appBarTheme: const AppBarTheme(centerTitle: false),
