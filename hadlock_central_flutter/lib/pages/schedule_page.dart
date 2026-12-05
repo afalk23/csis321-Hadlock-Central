@@ -725,7 +725,7 @@ class _AgendaEntry extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${_formatTime(context, entry.startsAt)} – ${_formatTime(context, entry.endsAt)} · ${entry.location}',
+                '${_formatTime(context, entry.startsAt)} – ${_formatTime(context, entry.endsAt)}${_sameDay(entry.startsAt, entry.endsAt) ? '' : ' (${MaterialLocalizations.of(context).formatMediumDate(entry.endsAt)})'} · ${entry.location}',
               ),
               if (entry.description.isNotEmpty) ...[
                 const SizedBox(height: 4),
@@ -942,10 +942,9 @@ class _CreateCalendarEntryDialogState
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final startsAt = _atTime(_startTime);
-    final endsAt = _atTime(_endTime);
+    var endsAt = _atTime(_endTime);
     if (!endsAt.isAfter(startsAt)) {
-      setState(() => _formError = 'The end time must be after the start time.');
-      return;
+      endsAt = endsAt.add(const Duration(days: 1));
     }
     if (startsAt.isBefore(DateTime.now())) {
       setState(() => _formError = 'Choose a future date and time.');
@@ -1130,11 +1129,18 @@ List<CalendarEntry> _entriesForDate(
   DateTime date,
 ) {
   final forDate = entries
-      .where((entry) => _sameDay(entry.startsAt, date))
+      .where(
+        (entry) =>
+            _sameDay(entry.startsAt, date) ||
+            (_dayStart(date).isBefore(entry.endsAt) &&
+                _dayStart(date.add(const Duration(days: 1))).isAfter(entry.startsAt)),
+      )
       .toList();
   forDate.sort((a, b) => a.startsAt.compareTo(b.startsAt));
   return forDate;
 }
+
+DateTime _dayStart(DateTime date) => DateTime(date.year, date.month, date.day);
 
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
